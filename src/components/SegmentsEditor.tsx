@@ -100,12 +100,8 @@ export default function SegmentsEditor({
         <table className="simple-table segments-table">
           <thead>
             <tr>
-              <th className="col-time">Time</th>
-              {second && (
-                <th className="col-time-2" title="Second service">
-                  {displayTime(second.startTime)}
-                </th>
-              )}
+              <th className="col-time">1st Svc</th>
+              {second && <th className="col-time-2">2nd Svc</th>}
               <th className="col-min">Min</th>
               <th className="col-program">Programme</th>
               <th className="col-assign">Team assignments</th>

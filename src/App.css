@@ -427,8 +427,14 @@ tr.drag-over td { border-top: 2px solid var(--accent); }
 /* Fixed width sized to actual content needs (not stretched to fill the card) -
    Programme text is short, so it no longer soaks up 100% of the leftover space. */
 .segments-table { table-layout: fixed; width: 100%; }
-.segments-table .col-time { width: 56px; }
-.segments-table .col-time-2 { width: 72px; }
+.segments-table .col-time { width: 76px; }
+.segments-table .col-time-2 { width: 76px; }
+.segments-table th.col-time,
+.segments-table th.col-time-2 {
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
 .segments-table .col-min { width: 64px; }
 .segments-table .col-program { width: 320px; }
 .segments-table .col-assign { width: 660px; }

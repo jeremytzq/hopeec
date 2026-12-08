@@ -84,7 +84,7 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
       ? [displayTime(endTime), displayTime(second.endTime), `${totalMin} min`, ""]
       : [displayTime(endTime), `${totalMin} min`, ""],
   );
-  const segHead = second ? [["Time", displayTime(second.startTime), "Duration", "Program"]] : [["Time", "Duration", "Program"]];
+  const segHead = second ? [["1st Svc", "2nd Svc", "Duration", "Program"]] : [["1st Svc", "Duration", "Program"]];
 
   autoTable(doc, {
     startY: tableTop,

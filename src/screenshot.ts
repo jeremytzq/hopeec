@@ -26,8 +26,8 @@ function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
   table.style.cssText = "border-collapse:collapse;font-size:13px;min-width:360px;";
 
   const headers = second
-    ? ["Time", displayTime(second.startTime), "Duration", "Programme"]
-    : ["Time", "Duration", "Programme"];
+    ? ["1st Svc", "2nd Svc", "Duration", "Programme"]
+    : ["1st Svc", "Duration", "Programme"];
   const programCol = headers.length - 1;
 
   const head = document.createElement("tr");
