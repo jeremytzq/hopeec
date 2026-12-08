@@ -59,3 +59,24 @@ export function chainTimes(startTime: string, items: { durationMin: number; fixe
   }
   return { times, endTime: minutesToHHMM(cursor) };
 }
+
+// A second service is optional. Older saved weeks omit the field; a cleared
+// input stores "". Either one means "this week has a single service".
+export function isSecondServiceStart(value: string | undefined | null): value is string {
+  return !!value && /^\d{1,2}:\d{2}$/.test(value);
+}
+
+// Same durations as the first service, chained from the second service's own
+// start. Fixed clock pins belong to the first service only — a second service
+// keeps the gaps, not the same wall-clock times.
+export function chainSecondServiceTimes(
+  secondStartTime: string | undefined | null,
+  items: { durationMin: number }[],
+): { startTime: string; times: string[]; endTime: string } | null {
+  if (!isSecondServiceStart(secondStartTime)) return null;
+  const chained = chainTimes(
+    secondStartTime,
+    items.map((item) => ({ durationMin: item.durationMin })),
+  );
+  return { startTime: secondStartTime, ...chained };
+}

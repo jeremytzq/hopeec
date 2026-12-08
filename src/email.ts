@@ -1,5 +1,5 @@
 import type { RosterPerson, WeeklyPlan } from "./types";
-import { chainTimes, displayTimeWithMeridiem } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem } from "./utils/time";
 import { richTextToPlainText, styleRichText } from "./utils/richText";
 
 function esc(s: string): string {
@@ -18,6 +18,7 @@ function rich(html: string): string {
 
 export function buildEmailHtml(plan: WeeklyPlan): string {
   const { times: segTimes } = chainTimes(plan.startTime, plan.segments);
+  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
   const startLabel = displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime).replace(" ", "");
 
   const parts: string[] = [];
@@ -41,7 +42,12 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
 
   for (const team of plan.teams) {
     const rows = plan.segments
-      .map((seg, i) => ({ seg, time: segTimes[i], assignment: seg.assignments.find((a) => a.team === team) }))
+      .map((seg, i) => ({
+        seg,
+        time: segTimes[i],
+        secondTime: second?.times[i],
+        assignment: seg.assignments.find((a) => a.team === team),
+      }))
       .filter((r) => r.assignment);
     if (rows.length === 0) continue;
 
@@ -51,7 +57,13 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
       `<tr><th style="${FONT}background:#f2f2f2;font-weight:bold">Services</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Programme</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Action Required</th></tr>`
     );
     rows.forEach((r, i) => {
-      const cells = [`<td style="${FONT}">${esc(r.seg.program)}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
+      // Single-service weeks keep the programme name alone. With a second
+      // service, each row carries both cascaded times, in the same order as
+      // the order-of-service table.
+      const program = r.secondTime
+        ? `${esc(displayTime(r.time))} · ${esc(displayTime(r.secondTime))} &nbsp; ${esc(r.seg.program)}`
+        : esc(r.seg.program);
+      const cells = [`<td style="${FONT}">${program}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
       if (i === 0) {
         parts.push(`<tr><td rowspan="${rows.length}" style="${FONT}text-align:center;font-weight:bold">${startLabel}</td>${cells.join("")}</tr>`);
       } else {

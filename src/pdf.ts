@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { WeeklyPlan } from "./types";
-import { chainTimes, displayTime, displayTimeWithMeridiem, formatDuration } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, formatDuration } from "./utils/time";
 
 // Matches the app's own palette (App.css) so the printed brief feels like the same product.
 const COLOR = {
@@ -71,29 +71,41 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   const tableTop = sectionTop + 12;
 
   const { times: segTimes, endTime } = chainTimes(plan.startTime, plan.segments);
+  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
   const totalMin = plan.segments.reduce((s, seg) => s + seg.durationMin, 0);
-  const segRows = plan.segments.map((seg, i) => [
-    displayTime(segTimes[i]),
-    formatDuration(seg.durationMin),
-    seg.program,
-  ]);
+  const segRows = plan.segments.map((seg, i) =>
+    second
+      ? [displayTime(segTimes[i]), displayTime(second.times[i]), formatDuration(seg.durationMin), seg.program]
+      : [displayTime(segTimes[i]), formatDuration(seg.durationMin), seg.program],
+  );
   const totalRowIndex = segRows.length;
-  segRows.push([displayTime(endTime), `${totalMin} min`, ""]);
+  segRows.push(
+    second
+      ? [displayTime(endTime), displayTime(second.endTime), `${totalMin} min`, ""]
+      : [displayTime(endTime), `${totalMin} min`, ""],
+  );
+  const segHead = second ? [["Time", displayTime(second.startTime), "Duration", "Program"]] : [["Time", "Duration", "Program"]];
 
   autoTable(doc, {
     startY: tableTop,
     margin: { left: leftX },
     tableWidth: colWidth,
-    head: [["Time", "Duration", "Program"]],
+    head: segHead,
     body: segRows,
     theme: "grid",
     styles: { fontSize: 9, cellPadding: 5, textColor: COLOR.text, lineColor: COLOR.border, lineWidth: 0.75 },
     headStyles: { fillColor: COLOR.blue, textColor: [255, 255, 255], fontStyle: "bold", halign: "left" },
     alternateRowStyles: { fillColor: COLOR.blueTint },
-    columnStyles: {
-      0: { cellWidth: colWidth * 0.16, halign: "center", fontStyle: "bold" },
-      1: { cellWidth: colWidth * 0.2, halign: "center" },
-    },
+    columnStyles: second
+      ? {
+          0: { cellWidth: colWidth * 0.15, halign: "center", fontStyle: "bold" },
+          1: { cellWidth: colWidth * 0.15, halign: "center", fontStyle: "bold" },
+          2: { cellWidth: colWidth * 0.18, halign: "center" },
+        }
+      : {
+          0: { cellWidth: colWidth * 0.16, halign: "center", fontStyle: "bold" },
+          1: { cellWidth: colWidth * 0.2, halign: "center" },
+        },
     didParseCell: (data) => {
       if (data.row.section === "body" && data.row.index === totalRowIndex) {
         data.cell.styles.fillColor = COLOR.totalRow;

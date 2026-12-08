@@ -427,11 +427,13 @@ tr.drag-over td { border-top: 2px solid var(--accent); }
 /* Fixed width sized to actual content needs (not stretched to fill the card) -
    Programme text is short, so it no longer soaks up 100% of the leftover space. */
 .segments-table { table-layout: fixed; width: 100%; }
-.segments-table th:nth-child(1), .segments-table td:nth-child(1) { width: 56px; }
-.segments-table th:nth-child(2), .segments-table td:nth-child(2) { width: 64px; }
-.segments-table th:nth-child(3), .segments-table td:nth-child(3) { width: 320px; }
-.segments-table th:nth-child(4), .segments-table td:nth-child(4) { width: 660px; }
-.segments-table th:nth-child(5), .segments-table td:nth-child(5) { width: 90px; }
+.segments-table .col-time { width: 56px; }
+.segments-table .col-time-2 { width: 72px; }
+.segments-table .col-min { width: 64px; }
+.segments-table .col-program { width: 320px; }
+.segments-table .col-assign { width: 660px; }
+.segments-table .col-actions { width: 90px; }
+.caption-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 0; }
 
 .table-scroll { overflow-x: auto; border-radius: var(--radius); }
 .table-scroll .simple-table { margin-bottom: 0; }

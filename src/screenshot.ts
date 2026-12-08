@@ -1,9 +1,10 @@
 import html2canvas from "html2canvas";
 import type { WeeklyPlan } from "./types";
-import { chainTimes, displayTime, formatDuration } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, formatDuration } from "./utils/time";
 
 function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
   const { times, endTime } = chainTimes(plan.startTime, plan.segments);
+  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
   const totalMin = plan.segments.reduce((s, seg) => s + seg.durationMin, 0);
 
   const wrap = document.createElement("div");
@@ -24,8 +25,13 @@ function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
   const table = document.createElement("table");
   table.style.cssText = "border-collapse:collapse;font-size:13px;min-width:360px;";
 
+  const headers = second
+    ? ["Time", displayTime(second.startTime), "Duration", "Programme"]
+    : ["Time", "Duration", "Programme"];
+  const programCol = headers.length - 1;
+
   const head = document.createElement("tr");
-  ["Time", "Duration", "Programme"].forEach((h) => {
+  headers.forEach((h) => {
     const th = document.createElement("th");
     th.textContent = h;
     th.style.cssText = "border:1px solid #333;padding:6px 10px;background:#f2f2f2;text-align:left;";
@@ -35,17 +41,23 @@ function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
 
   plan.segments.forEach((seg, i) => {
     const tr = document.createElement("tr");
-    [displayTime(times[i]), formatDuration(seg.durationMin), seg.program].forEach((val, colIdx) => {
+    const cells = second
+      ? [displayTime(times[i]), displayTime(second.times[i]), formatDuration(seg.durationMin), seg.program]
+      : [displayTime(times[i]), formatDuration(seg.durationMin), seg.program];
+    cells.forEach((val, colIdx) => {
       const td = document.createElement("td");
       td.textContent = val;
-      td.style.cssText = `border:1px solid #333;padding:6px 10px;${colIdx === 2 ? "" : "white-space:nowrap;"}`;
+      td.style.cssText = `border:1px solid #333;padding:6px 10px;${colIdx === programCol ? "" : "white-space:nowrap;"}`;
       tr.appendChild(td);
     });
     table.appendChild(tr);
   });
 
   const totalRow = document.createElement("tr");
-  [displayTime(endTime), `${totalMin} min`, ""].forEach((val) => {
+  const totalCells = second
+    ? [displayTime(endTime), displayTime(second.endTime), `${totalMin} min`, ""]
+    : [displayTime(endTime), `${totalMin} min`, ""];
+  totalCells.forEach((val) => {
     const td = document.createElement("td");
     td.textContent = val;
     td.style.cssText = "border:1px solid #333;padding:6px 10px;font-weight:700;white-space:nowrap;";

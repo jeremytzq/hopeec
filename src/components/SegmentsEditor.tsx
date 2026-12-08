@@ -1,18 +1,29 @@
 import type { Segment, TeamAssignment } from "../types";
 import { uid } from "../types";
-import { chainTimes, displayTime } from "../utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime } from "../utils/time";
 import { RichTextEditor } from "./RichTextEditor";
 
 type Props = {
   segments: Segment[];
   startTime: string;
+  secondStartTime?: string;
   teams: string[];
   onChange: (segments: Segment[]) => void;
   onStartTimeChange: (t: string) => void;
+  onSecondStartTimeChange: (t: string) => void;
 };
 
-export default function SegmentsEditor({ segments, startTime, teams, onChange, onStartTimeChange }: Props) {
+export default function SegmentsEditor({
+  segments,
+  startTime,
+  secondStartTime,
+  teams,
+  onChange,
+  onStartTimeChange,
+  onSecondStartTimeChange,
+}: Props) {
   const { times, endTime } = chainTimes(startTime, segments);
+  const second = chainSecondServiceTimes(secondStartTime, segments);
   const totalMin = segments.reduce((s, seg) => s + seg.durationMin, 0);
 
   function update(id: string, patch: Partial<Segment>) {
@@ -58,30 +69,55 @@ export default function SegmentsEditor({ segments, startTime, teams, onChange, o
 
   return (
     <div className="editor-block">
-      <div className="row">
+      <div className="row wrap">
         <label>
           Service start time
           <input type="time" value={startTime} onChange={(e) => onStartTimeChange(e.target.value)} />
         </label>
-        <span className="muted">Ends {displayTime(endTime)} &middot; {totalMin} min total</span>
+        <label>
+          <span className="caption-row">
+            Second service start
+            {second && (
+              <button type="button" className="link small" onClick={() => onSecondStartTimeChange("")}>
+                Clear
+              </button>
+            )}
+          </span>
+          <input
+            type="time"
+            value={secondStartTime ?? ""}
+            onChange={(e) => onSecondStartTimeChange(e.target.value)}
+          />
+        </label>
+        <span className="muted">
+          Ends {displayTime(endTime)}
+          {second ? <> · Second service ends {displayTime(second.endTime)}</> : null}
+          {" "}· {totalMin} min total
+        </span>
       </div>
 
       <div className="table-scroll">
         <table className="simple-table segments-table">
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Min</th>
-              <th>Programme</th>
-              <th>Team assignments</th>
-              <th></th>
+              <th className="col-time">Time</th>
+              {second && (
+                <th className="col-time-2" title="Second service">
+                  {displayTime(second.startTime)}
+                </th>
+              )}
+              <th className="col-min">Min</th>
+              <th className="col-program">Programme</th>
+              <th className="col-assign">Team assignments</th>
+              <th className="col-actions"></th>
             </tr>
           </thead>
           <tbody>
             {segments.map((seg, i) => (
               <tr key={seg.id}>
-                <td className="time-cell">{displayTime(times[i])}</td>
-                <td>
+                <td className="time-cell col-time">{displayTime(times[i])}</td>
+                {second && <td className="time-cell col-time-2">{displayTime(second.times[i])}</td>}
+                <td className="col-min">
                   <input
                     className="duration-input"
                     type="number"
@@ -90,7 +126,7 @@ export default function SegmentsEditor({ segments, startTime, teams, onChange, o
                     onChange={(e) => update(seg.id, { durationMin: parseInt(e.target.value, 10) || 0 })}
                   />
                 </td>
-                <td>
+                <td className="col-program">
                   <input
                     className="program-input"
                     placeholder="e.g. Praise & Worship (Live)"
@@ -98,7 +134,7 @@ export default function SegmentsEditor({ segments, startTime, teams, onChange, o
                     onChange={(e) => update(seg.id, { program: e.target.value })}
                   />
                 </td>
-                <td>
+                <td className="col-assign">
                   {seg.assignments.map((a) => (
                     <div className="assignment-row" key={a.id}>
                       <select value={a.team} onChange={(e) => updateAssignment(seg.id, a.id, { team: e.target.value })}>
@@ -117,7 +153,7 @@ export default function SegmentsEditor({ segments, startTime, teams, onChange, o
                   ))}
                   <button type="button" className="link small" onClick={() => addAssignment(seg.id)}>+ assign a team</button>
                 </td>
-                <td className="actions-cell">
+                <td className="actions-cell col-actions">
                   <div className="row-actions">
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
                     <button type="button" onClick={() => move(i, 1)} disabled={i === segments.length - 1}>↓</button>

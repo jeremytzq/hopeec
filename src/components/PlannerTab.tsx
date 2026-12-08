@@ -262,9 +262,19 @@ export default function PlannerTab({ plan, onChange, roster, ccList, onCcListCha
       <SegmentsEditor
         segments={plan.segments}
         startTime={plan.startTime}
+        secondStartTime={plan.secondStartTime}
         teams={plan.teams}
         onChange={(segments) => set("segments", segments)}
         onStartTimeChange={(t) => set("startTime", t)}
+        onSecondStartTimeChange={(t) => {
+          if (t) {
+            set("secondStartTime", t);
+            return;
+          }
+          const next = { ...plan };
+          delete next.secondStartTime;
+          onChange(next);
+        }}
       />
 
       <div className="rehearsal-recipients-grid">
