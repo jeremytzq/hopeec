@@ -47,6 +47,10 @@ export type WeeklyPlan = {
   introNote: string; // rich-text HTML from the intro note editor (bold/italic/underline/lists)
   serviceClockTime: string; // "09:30" - the public service time shown in the email's "Services" column
   startTime: string; // "09:00" - when the pre-service order of service actually begins (for chaining)
+  // Optional second service. Item times cascade from this start using the same
+  // durations as startTime. Omitted on weeks saved before this field existed,
+  // and left blank for a single-service week.
+  secondStartTime?: string; // "11:30"
   segments: Segment[];
   rehearsalStartTime: string; // "07:00"
   rehearsal: RehearsalItem[];
