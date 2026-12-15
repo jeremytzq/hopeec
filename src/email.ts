@@ -1,5 +1,5 @@
 import type { RosterPerson, WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary, isTwoServiceWeek } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeCompact, displayTimeWithMeridiem, dualServiceSummary, isTwoServiceWeek } from "./utils/time";
 import { richTextToPlainText, styleRichText } from "./utils/richText";
 
 function esc(s: string): string {
@@ -20,9 +20,13 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
   const { times: segTimes } = chainTimes(plan.startTime, plan.segments);
   const second = isTwoServiceWeek(plan) ? chainSecondServiceTimes(plan.secondStartTime, plan.segments) : null;
   const startLabel = displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime).replace(" ", "");
-  // The Services cell is the summary. With two services it names both starts;
-  // otherwise it stays the single public clock.
-  const servicesSummary = (second && dualServiceSummary(plan.startTime, second.startTime)) || startLabel;
+  // One service: the Services cell stays the public clock. Two services: the
+  // overview table is a single centred line; each team table stacks the same
+  // two starts with one <br> and no blank line between them.
+  const servicesOneLine = (second && dualServiceSummary(plan.startTime, second.startTime)) || startLabel;
+  const servicesStacked = second
+    ? `1st Svc ${esc(displayTimeCompact(plan.startTime))}<br>2nd Svc ${esc(displayTimeCompact(second.startTime))}`
+    : startLabel;
 
   const parts: string[] = [];
   parts.push(`<p style="${FONT}">Hi ${esc(plan.teamGreetingName)},</p>`);
@@ -37,7 +41,9 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
     `<tr><th style="${FONT}background:#f2f2f2;font-weight:bold">Services</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Overview</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Holy Communion?</th></tr>`
   );
   parts.push(
-    `<tr><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${esc(servicesSummary)}</td><td style="${FONT}">Service Title: &nbsp; ${esc(plan.sermonTitle)}</td><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${plan.holyCommunion ? "Yes" : "No"}</td></tr>`
+    second
+      ? `<tr><td rowspan="2" align="center" valign="middle" style="${FONT}text-align:center;vertical-align:middle;font-weight:bold;white-space:nowrap">${esc(servicesOneLine)}</td><td style="${FONT}">Service Title: &nbsp; ${esc(plan.sermonTitle)}</td><td rowspan="2" align="center" valign="middle" style="${FONT}text-align:center;vertical-align:middle;font-weight:bold">${plan.holyCommunion ? "Yes" : "No"}</td></tr>`
+      : `<tr><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${startLabel}</td><td style="${FONT}">Service Title: &nbsp; ${esc(plan.sermonTitle)}</td><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${plan.holyCommunion ? "Yes" : "No"}</td></tr>`
   );
   parts.push(`<tr><td style="${FONT}">Speaker: &nbsp; ${esc(plan.speaker)}</td></tr>`);
   parts.push(`</table>`);
@@ -55,26 +61,45 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
     if (rows.length === 0) continue;
 
     parts.push(`<p style="${FONT}"><b>${esc(team)}</b></p>`);
-    const head = second
-      ? ["Services", "1st Svc", "2nd Svc", "Programme", "Action Required"]
-      : ["Services", "Programme", "Action Required"];
-    parts.push(`<table ${TABLE_STYLE}>`);
-    parts.push(
-      `<tr>${head.map((h) => `<th style="${FONT}background:#f2f2f2;font-weight:bold">${h}</th>`).join("")}</tr>`
-    );
-    rows.forEach((r, i) => {
-      // Single-service weeks keep Programme as the name alone. With a second
-      // service, each row has the same labelled time columns as the editor.
-      const timeCells = r.secondTime
-        ? `<td style="${FONT}text-align:center;font-weight:bold">${esc(displayTime(r.time))}</td><td style="${FONT}text-align:center;font-weight:bold">${esc(displayTime(r.secondTime))}</td>`
-        : "";
-      const cells = [`${timeCells}<td style="${FONT}">${esc(r.seg.program)}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
-      if (i === 0) {
-        parts.push(`<tr><td rowspan="${rows.length}" style="${FONT}text-align:center;font-weight:bold">${esc(servicesSummary)}</td>${cells.join("")}</tr>`);
-      } else {
-        parts.push(`<tr>${cells.join("")}</tr>`);
-      }
-    });
+    if (!second) {
+      parts.push(`<table ${TABLE_STYLE}>`);
+      parts.push(
+        `<tr><th style="${FONT}background:#f2f2f2;font-weight:bold">Services</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Programme</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Action Required</th></tr>`
+      );
+      rows.forEach((r, i) => {
+        const cells = [`<td style="${FONT}">${esc(r.seg.program)}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
+        if (i === 0) {
+          parts.push(`<tr><td rowspan="${rows.length}" style="${FONT}text-align:center;font-weight:bold">${startLabel}</td>${cells.join("")}</tr>`);
+        } else {
+          parts.push(`<tr>${cells.join("")}</tr>`);
+        }
+      });
+    } else {
+      // Same widths on every team table. Pixel-free percentages plus
+      // table-layout:fixed stop a short team (Sound) from shrinking columns,
+      // and one <br> stacks the two starts without a blank line between them.
+      const W = { services: "22%", first: "12%", second: "12%", programme: "26%", action: "28%" };
+      const headCell = (label: string, width: string, align: "left" | "center") =>
+        `<th width="${width}" align="${align}" style="${FONT}background:#f2f2f2;font-weight:bold;width:${width};text-align:${align}">${label}</th>`;
+      const timeCell = (label: string, width: string) =>
+        `<td width="${width}" align="center" valign="middle" style="${FONT}width:${width};text-align:center;vertical-align:middle;font-weight:bold;white-space:nowrap">${esc(label)}</td>`;
+      parts.push(`<table border="1" cellspacing="0" cellpadding="6" width="100%" style="border-collapse:collapse;width:100%;table-layout:fixed;${FONT}">`);
+      parts.push(
+        `<tr>${headCell("Services", W.services, "center")}${headCell("1st Svc", W.first, "center")}${headCell("2nd Svc", W.second, "center")}${headCell("Programme", W.programme, "left")}${headCell("Action Required", W.action, "left")}</tr>`
+      );
+      rows.forEach((r, i) => {
+        const programme = `<td width="${W.programme}" valign="top" style="${FONT}width:${W.programme};vertical-align:top">${esc(r.seg.program)}</td>`;
+        const action = `<td width="${W.action}" valign="top" style="${FONT}width:${W.action};vertical-align:top">${rich(r.assignment!.action)}</td>`;
+        const times = `${timeCell(displayTime(r.time), W.first)}${timeCell(displayTime(r.secondTime ?? ""), W.second)}`;
+        if (i === 0) {
+          parts.push(
+            `<tr><td width="${W.services}" rowspan="${rows.length}" align="center" valign="middle" style="${FONT}width:${W.services};text-align:center;vertical-align:middle;font-weight:bold;white-space:nowrap">${servicesStacked}</td>${times}${programme}${action}</tr>`
+          );
+        } else {
+          parts.push(`<tr>${times}${programme}${action}</tr>`);
+        }
+      });
+    }
     parts.push(`</table>`);
     parts.push(`<p style="${FONT}">&nbsp;</p>`);
   }
