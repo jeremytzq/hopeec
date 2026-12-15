@@ -48,9 +48,12 @@ export type WeeklyPlan = {
   serviceClockTime: string; // "09:30" - the public service time shown in the email's "Services" column
   startTime: string; // "09:00" - when the pre-service order of service actually begins (for chaining)
   // Optional second service. Item times cascade from this start using the same
-  // durations as startTime. Omitted on weeks saved before this field existed,
-  // and left blank for a single-service week.
+  // durations as startTime. Kept even when the week is set back to one service,
+  // so turning two services on again restores the time. Omitted on older weeks.
   secondStartTime?: string; // "11:30"
+  // Explicit 1-vs-2 choice. Omitted on weeks saved before the toggle: those
+  // count as two services only when secondStartTime is already set.
+  twoServices?: boolean;
   segments: Segment[];
   rehearsalStartTime: string; // "07:00"
   rehearsal: RehearsalItem[];

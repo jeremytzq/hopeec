@@ -441,6 +441,41 @@ tr.drag-over td { border-top: 2px solid var(--accent); }
 .segments-table .col-actions { width: 90px; }
 .caption-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 0; }
 
+.service-count-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+  margin-bottom: 12px;
+  flex: 0 0 auto;
+}
+.service-count {
+  display: inline-flex;
+  background: #ebedf2;
+  padding: 3px;
+  border-radius: var(--radius);
+  gap: 2px;
+}
+.service-count button {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 5px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+  cursor: pointer;
+}
+.service-count button.active {
+  background: #fff;
+  color: var(--accent-dark);
+  border-color: var(--border);
+  font-weight: var(--fw-semibold);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
 .table-scroll { overflow-x: auto; border-radius: var(--radius); }
 .table-scroll .simple-table { margin-bottom: 0; }
 
