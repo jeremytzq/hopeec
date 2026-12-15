@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, formatDuration } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary, formatDuration } from "./utils/time";
 
 // Matches the app's own palette (App.css) so the printed brief feels like the same product.
 const COLOR = {
@@ -24,17 +24,29 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   const leftX = margin;
   const rightX = margin + colWidth + gap;
 
+  const dual = dualServiceSummary(plan.startTime, plan.secondStartTime);
+  // Extra masthead line only when a second service is set, so a single-service
+  // brief keeps today's title, sermon, and rule positions.
+  const dualShift = dual ? 16 : 0;
+
   // --- Masthead ---
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(...COLOR.text);
   doc.text(plan.serviceName, leftX, margin + 4);
 
+  if (dual) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(...COLOR.blue);
+    doc.text(dual, leftX, margin + 20);
+  }
+
   if (plan.sermonTitle) {
     doc.setFont("helvetica", "italic");
     doc.setFontSize(11.5);
     doc.setTextColor(...COLOR.muted);
-    doc.text(plan.sermonTitle, leftX, margin + 21);
+    doc.text(plan.sermonTitle, leftX, margin + 21 + dualShift);
   }
 
   // Right-aligned info line: date, speaker, holy communion
@@ -49,7 +61,7 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   doc.text(infoParts.join("   ·   "), pageWidth - margin, margin + 4, { align: "right" });
 
   // Accent rule under the masthead
-  const ruleY = margin + 30;
+  const ruleY = margin + 30 + dualShift;
   doc.setDrawColor(...COLOR.blue);
   doc.setLineWidth(2);
   doc.line(leftX, ruleY, pageWidth - margin, ruleY);
@@ -98,8 +110,8 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
     alternateRowStyles: { fillColor: COLOR.blueTint },
     columnStyles: second
       ? {
-          0: { cellWidth: colWidth * 0.15, halign: "center", fontStyle: "bold" },
-          1: { cellWidth: colWidth * 0.15, halign: "center", fontStyle: "bold" },
+          0: { cellWidth: colWidth * 0.2, halign: "center", fontStyle: "bold" },
+          1: { cellWidth: colWidth * 0.2, halign: "center", fontStyle: "bold" },
           2: { cellWidth: colWidth * 0.18, halign: "center" },
         }
       : {
@@ -146,7 +158,14 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   doc.setFontSize(8.5);
   doc.setTextColor(...COLOR.muted);
   doc.text("EC Service Planner", margin, pageHeight - 14);
-  doc.text(`Service time ${displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime)}`, pageWidth - margin, pageHeight - 14, { align: "right" });
+  if (dual) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(...COLOR.text);
+    doc.text(dual, pageWidth - margin, pageHeight - 14, { align: "right" });
+  } else {
+    doc.text(`Service time ${displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime)}`, pageWidth - margin, pageHeight - 14, { align: "right" });
+  }
 
   return doc;
 }

@@ -22,6 +22,21 @@ export function displayTimeWithMeridiem(hhmm: string): string {
   return `${displayTime(hhmm)} ${h < 12 ? "AM" : "PM"}`;
 }
 
+// "09:00" -> "9:00am", "13:05" -> "1:05pm". Used in the brief and email
+// summary so both services read like a clock, not a 24-hour stamp.
+export function displayTimeCompact(hhmm: string): string {
+  const [hs, ms = "00"] = hhmm.split(":");
+  const h24 = parseInt(hs, 10) || 0;
+  const h12 = h24 % 12 || 12;
+  return `${h12}:${ms}${h24 < 12 ? "am" : "pm"}`;
+}
+
+// "1st Svc 9:00am · 2nd Svc 11:00am", or null when this week has one service.
+export function dualServiceSummary(startTime: string, secondStartTime: string | undefined | null): string | null {
+  if (!isSecondServiceStart(secondStartTime) || !startTime) return null;
+  return `1st Svc ${displayTimeCompact(startTime)} · 2nd Svc ${displayTimeCompact(secondStartTime)}`;
+}
+
 // Duration in minutes -> "H:MM" (e.g. 20 -> "0:20", 65 -> "1:05")
 export function formatDuration(min: number): string {
   const h = Math.floor(min / 60);

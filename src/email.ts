@@ -1,5 +1,5 @@
 import type { RosterPerson, WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary } from "./utils/time";
 import { richTextToPlainText, styleRichText } from "./utils/richText";
 
 function esc(s: string): string {
@@ -20,6 +20,9 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
   const { times: segTimes } = chainTimes(plan.startTime, plan.segments);
   const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
   const startLabel = displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime).replace(" ", "");
+  // The Services cell is the summary. With a second service it names both
+  // starts; otherwise it stays the single public clock.
+  const servicesSummary = dualServiceSummary(plan.startTime, plan.secondStartTime) ?? startLabel;
 
   const parts: string[] = [];
   parts.push(`<p style="${FONT}">Hi ${esc(plan.teamGreetingName)},</p>`);
@@ -34,7 +37,7 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
     `<tr><th style="${FONT}background:#f2f2f2;font-weight:bold">Services</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Overview</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Holy Communion?</th></tr>`
   );
   parts.push(
-    `<tr><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${startLabel}</td><td style="${FONT}">Service Title: &nbsp; ${esc(plan.sermonTitle)}</td><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${plan.holyCommunion ? "Yes" : "No"}</td></tr>`
+    `<tr><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${esc(servicesSummary)}</td><td style="${FONT}">Service Title: &nbsp; ${esc(plan.sermonTitle)}</td><td rowspan="2" style="${FONT}text-align:center;font-weight:bold">${plan.holyCommunion ? "Yes" : "No"}</td></tr>`
   );
   parts.push(`<tr><td style="${FONT}">Speaker: &nbsp; ${esc(plan.speaker)}</td></tr>`);
   parts.push(`</table>`);
@@ -52,20 +55,22 @@ export function buildEmailHtml(plan: WeeklyPlan): string {
     if (rows.length === 0) continue;
 
     parts.push(`<p style="${FONT}"><b>${esc(team)}</b></p>`);
+    const head = second
+      ? ["Services", "1st Svc", "2nd Svc", "Programme", "Action Required"]
+      : ["Services", "Programme", "Action Required"];
     parts.push(`<table ${TABLE_STYLE}>`);
     parts.push(
-      `<tr><th style="${FONT}background:#f2f2f2;font-weight:bold">Services</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Programme</th><th style="${FONT}background:#f2f2f2;font-weight:bold">Action Required</th></tr>`
+      `<tr>${head.map((h) => `<th style="${FONT}background:#f2f2f2;font-weight:bold">${h}</th>`).join("")}</tr>`
     );
     rows.forEach((r, i) => {
-      // Single-service weeks keep the programme name alone. With a second
-      // service, each row carries both cascaded times, in the same order as
-      // the order-of-service table.
-      const program = r.secondTime
-        ? `${esc(displayTime(r.time))} · ${esc(displayTime(r.secondTime))} &nbsp; ${esc(r.seg.program)}`
-        : esc(r.seg.program);
-      const cells = [`<td style="${FONT}">${program}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
+      // Single-service weeks keep Programme as the name alone. With a second
+      // service, each row has the same labelled time columns as the editor.
+      const timeCells = r.secondTime
+        ? `<td style="${FONT}text-align:center;font-weight:bold">${esc(displayTime(r.time))}</td><td style="${FONT}text-align:center;font-weight:bold">${esc(displayTime(r.secondTime))}</td>`
+        : "";
+      const cells = [`${timeCells}<td style="${FONT}">${esc(r.seg.program)}</td>`, `<td style="${FONT}">${rich(r.assignment!.action)}</td>`];
       if (i === 0) {
-        parts.push(`<tr><td rowspan="${rows.length}" style="${FONT}text-align:center;font-weight:bold">${startLabel}</td>${cells.join("")}</tr>`);
+        parts.push(`<tr><td rowspan="${rows.length}" style="${FONT}text-align:center;font-weight:bold">${esc(servicesSummary)}</td>${cells.join("")}</tr>`);
       } else {
         parts.push(`<tr>${cells.join("")}</tr>`);
       }
