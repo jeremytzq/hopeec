@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary, formatDuration } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary, formatDuration, isTwoServiceWeek, oneServiceHeading, serviceNameBase } from "./utils/time";
 
 // Matches the app's own palette (App.css) so the printed brief feels like the same product.
 const COLOR = {
@@ -24,7 +24,14 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   const leftX = margin;
   const rightX = margin + colWidth + gap;
 
-  const dual = dualServiceSummary(plan.startTime, plan.secondStartTime);
+  const secondForHeading = isTwoServiceWeek(plan) ? chainSecondServiceTimes(plan.secondStartTime, plan.segments) : null;
+  const dual = secondForHeading ? dualServiceSummary(plan.startTime, secondForHeading.startTime) : null;
+  // The "9:30am" in a title like "Sunday East Adults 9:30am" is part of the
+  // saved service name, not the run-of-show start. Strip it only for display.
+  // Two services: the name has no clock, and the blue line under it names both
+  // starts, so the time is not written twice. One service: a trailing clock is
+  // rewritten to the actual first start.
+  const displayName = dual ? serviceNameBase(plan.serviceName) || plan.serviceName : oneServiceHeading(plan.serviceName, plan.startTime);
   // Extra masthead line only when a second service is set, so a single-service
   // brief keeps today's title, sermon, and rule positions.
   const dualShift = dual ? 16 : 0;
@@ -33,7 +40,7 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(...COLOR.text);
-  doc.text(plan.serviceName, leftX, margin + 4);
+  doc.text(displayName, leftX, margin + 4);
 
   if (dual) {
     doc.setFont("helvetica", "bold");
@@ -77,13 +84,13 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
     doc.setTextColor(...COLOR.text);
     doc.text(text, x + 10, sectionTop);
   }
-  sectionLabel(plan.serviceName, leftX, COLOR.blue);
-  sectionLabel(`${plan.serviceName} Rehearsal`, rightX, COLOR.orange);
+  sectionLabel(displayName, leftX, COLOR.blue);
+  sectionLabel(`${displayName} Rehearsal`, rightX, COLOR.orange);
 
   const tableTop = sectionTop + 12;
 
   const { times: segTimes, endTime } = chainTimes(plan.startTime, plan.segments);
-  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
+  const second = secondForHeading;
   const totalMin = plan.segments.reduce((s, seg) => s + seg.durationMin, 0);
   const segRows = plan.segments.map((seg, i) =>
     second
@@ -158,12 +165,7 @@ export function generateServiceBriefPdf(plan: WeeklyPlan): jsPDF {
   doc.setFontSize(8.5);
   doc.setTextColor(...COLOR.muted);
   doc.text("EC Service Planner", margin, pageHeight - 14);
-  if (dual) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(...COLOR.text);
-    doc.text(dual, pageWidth - margin, pageHeight - 14, { align: "right" });
-  } else {
+  if (!dual) {
     doc.text(`Service time ${displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime)}`, pageWidth - margin, pageHeight - 14, { align: "right" });
   }
 

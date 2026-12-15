@@ -7,23 +7,27 @@ type Props = {
   segments: Segment[];
   startTime: string;
   secondStartTime?: string;
+  twoServices: boolean;
   teams: string[];
   onChange: (segments: Segment[]) => void;
   onStartTimeChange: (t: string) => void;
   onSecondStartTimeChange: (t: string) => void;
+  onTwoServicesChange: (two: boolean) => void;
 };
 
 export default function SegmentsEditor({
   segments,
   startTime,
   secondStartTime,
+  twoServices,
   teams,
   onChange,
   onStartTimeChange,
   onSecondStartTimeChange,
+  onTwoServicesChange,
 }: Props) {
   const { times, endTime } = chainTimes(startTime, segments);
-  const second = chainSecondServiceTimes(secondStartTime, segments);
+  const second = twoServices ? chainSecondServiceTimes(secondStartTime, segments) : null;
   const totalMin = segments.reduce((s, seg) => s + seg.durationMin, 0);
 
   function update(id: string, patch: Partial<Segment>) {
@@ -70,25 +74,38 @@ export default function SegmentsEditor({
   return (
     <div className="editor-block">
       <div className="row wrap">
+        <div className="service-count-field">
+          <span>Services</span>
+          <div className="service-count" role="group" aria-label="Number of services">
+            <button type="button" className={twoServices ? "" : "active"} aria-pressed={!twoServices} onClick={() => onTwoServicesChange(false)}>
+              1 service
+            </button>
+            <button type="button" className={twoServices ? "active" : ""} aria-pressed={twoServices} onClick={() => onTwoServicesChange(true)}>
+              2 services
+            </button>
+          </div>
+        </div>
         <label>
           Service start time
           <input type="time" value={startTime} onChange={(e) => onStartTimeChange(e.target.value)} />
         </label>
-        <label>
-          <span className="caption-row">
-            Second service start
-            {second && (
-              <button type="button" className="link small" onClick={() => onSecondStartTimeChange("")}>
-                Clear
-              </button>
-            )}
-          </span>
-          <input
-            type="time"
-            value={secondStartTime ?? ""}
-            onChange={(e) => onSecondStartTimeChange(e.target.value)}
-          />
-        </label>
+        {twoServices && (
+          <label>
+            <span className="caption-row">
+              Second service start
+              {second && (
+                <button type="button" className="link small" onClick={() => onSecondStartTimeChange("")}>
+                  Clear
+                </button>
+              )}
+            </span>
+            <input
+              type="time"
+              value={secondStartTime ?? ""}
+              onChange={(e) => onSecondStartTimeChange(e.target.value)}
+            />
+          </label>
+        )}
         <span className="muted">
           Ends {displayTime(endTime)}
           {second ? <> · Second service ends {displayTime(second.endTime)}</> : null}

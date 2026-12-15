@@ -1,10 +1,10 @@
 import html2canvas from "html2canvas";
 import type { WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, formatDuration } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, formatDuration, isTwoServiceWeek, oneServiceHeading, twoServiceHeading } from "./utils/time";
 
 function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
   const { times, endTime } = chainTimes(plan.startTime, plan.segments);
-  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
+  const second = isTwoServiceWeek(plan) ? chainSecondServiceTimes(plan.secondStartTime, plan.segments) : null;
   const totalMin = plan.segments.reduce((s, seg) => s + seg.durationMin, 0);
 
   const wrap = document.createElement("div");
@@ -12,7 +12,9 @@ function buildProgramTableEl(plan: WeeklyPlan): HTMLElement {
 
   const title = document.createElement("div");
   title.style.cssText = "font-size:16px;font-weight:700;margin-bottom:2px;";
-  title.textContent = plan.serviceName;
+  title.textContent = second
+    ? twoServiceHeading(plan.serviceName, plan.startTime, second.startTime)
+    : oneServiceHeading(plan.serviceName, plan.startTime);
   wrap.appendChild(title);
 
   if (plan.sermonTitle) {

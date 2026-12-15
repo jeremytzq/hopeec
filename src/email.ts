@@ -1,5 +1,5 @@
 import type { RosterPerson, WeeklyPlan } from "./types";
-import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary } from "./utils/time";
+import { chainSecondServiceTimes, chainTimes, displayTime, displayTimeWithMeridiem, dualServiceSummary, isTwoServiceWeek } from "./utils/time";
 import { richTextToPlainText, styleRichText } from "./utils/richText";
 
 function esc(s: string): string {
@@ -18,11 +18,11 @@ function rich(html: string): string {
 
 export function buildEmailHtml(plan: WeeklyPlan): string {
   const { times: segTimes } = chainTimes(plan.startTime, plan.segments);
-  const second = chainSecondServiceTimes(plan.secondStartTime, plan.segments);
+  const second = isTwoServiceWeek(plan) ? chainSecondServiceTimes(plan.secondStartTime, plan.segments) : null;
   const startLabel = displayTimeWithMeridiem(plan.serviceClockTime || plan.startTime).replace(" ", "");
-  // The Services cell is the summary. With a second service it names both
-  // starts; otherwise it stays the single public clock.
-  const servicesSummary = dualServiceSummary(plan.startTime, plan.secondStartTime) ?? startLabel;
+  // The Services cell is the summary. With two services it names both starts;
+  // otherwise it stays the single public clock.
+  const servicesSummary = (second && dualServiceSummary(plan.startTime, second.startTime)) || startLabel;
 
   const parts: string[] = [];
   parts.push(`<p style="${FONT}">Hi ${esc(plan.teamGreetingName)},</p>`);

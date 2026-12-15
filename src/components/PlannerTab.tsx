@@ -12,7 +12,7 @@ import { downloadServiceBriefPdf } from "../pdf";
 import { buildEmailHtml, buildRecipientsString, copyEmailToClipboard } from "../email";
 import { buildPastorSummary, copyToClipboardText } from "../whatsapp";
 import { copyProgramImageToClipboard, downloadProgramImage } from "../screenshot";
-import { deriveShortServiceName, formatLongDate } from "../utils/time";
+import { deriveShortServiceName, formatLongDate, isSecondServiceStart, isTwoServiceWeek, suggestSecondStart } from "../utils/time";
 
 type Props = {
   plan: WeeklyPlan;
@@ -263,6 +263,7 @@ export default function PlannerTab({ plan, onChange, roster, ccList, onCcListCha
         segments={plan.segments}
         startTime={plan.startTime}
         secondStartTime={plan.secondStartTime}
+        twoServices={isTwoServiceWeek(plan)}
         teams={plan.teams}
         onChange={(segments) => set("segments", segments)}
         onStartTimeChange={(t) => set("startTime", t)}
@@ -271,9 +272,24 @@ export default function PlannerTab({ plan, onChange, roster, ccList, onCcListCha
             set("secondStartTime", t);
             return;
           }
-          const next = { ...plan };
+          // Clearing the clock does not leave two-service mode, and does not
+          // forget a time the week can restore by switching back.
+          const next = { ...plan, twoServices: true };
           delete next.secondStartTime;
           onChange(next);
+        }}
+        onTwoServicesChange={(two) => {
+          if (!two) {
+            onChange({ ...plan, twoServices: false });
+            return;
+          }
+          onChange({
+            ...plan,
+            twoServices: true,
+            secondStartTime: isSecondServiceStart(plan.secondStartTime)
+              ? plan.secondStartTime
+              : suggestSecondStart(plan.startTime),
+          });
         }}
       />
 

@@ -37,6 +37,49 @@ export function dualServiceSummary(startTime: string, secondStartTime: string | 
   return `1st Svc ${displayTimeCompact(startTime)} · 2nd Svc ${displayTimeCompact(secondStartTime)}`;
 }
 
+// A trailing clock typed into the service name, e.g. "Sunday East Adults 9:30am".
+const TRAILING_CLOCK = /\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)\s*$/i;
+
+// Display-only. The saved service name is left untouched.
+export function serviceNameBase(serviceName: string): string {
+  return serviceName.replace(TRAILING_CLOCK, "").trim();
+}
+
+export function hadTrailingClock(serviceName: string): boolean {
+  return TRAILING_CLOCK.test(serviceName.trim());
+}
+
+// One service: if the name ends with a clock, show the real run-of-show start
+// instead of that saved text. A name with no clock is unchanged.
+export function oneServiceHeading(serviceName: string, startTime: string): string {
+  if (!hadTrailingClock(serviceName) || !startTime) return serviceName;
+  const base = serviceNameBase(serviceName);
+  return base ? `${base} ${displayTimeCompact(startTime)}` : displayTimeCompact(startTime);
+}
+
+// Two services: the name without its stale clock, then both starts.
+export function twoServiceHeading(serviceName: string, startTime: string, secondStartTime: string): string {
+  const base = serviceNameBase(serviceName) || serviceName.trim();
+  return `${base} · 1st Svc ${displayTimeCompact(startTime)} · 2nd Svc ${displayTimeCompact(secondStartTime)}`;
+}
+
+export type ServiceModePlan = { twoServices?: boolean; secondStartTime?: string | null };
+
+// Older weeks have no twoServices flag. A saved second start means two services;
+// anything else means one. An explicit flag wins, and the stored second start
+// is kept either way so switching back to two services restores it.
+export function isTwoServiceWeek(plan: ServiceModePlan): boolean {
+  if (plan.twoServices === true) return true;
+  if (plan.twoServices === false) return false;
+  return isSecondServiceStart(plan.secondStartTime);
+}
+
+// Two hours after the first run-of-show start. Used only to prefill an empty
+// second start when the week is switched to two services.
+export function suggestSecondStart(startTime: string): string {
+  return minutesToHHMM(parseTimeToMinutes(startTime || "09:00") + 120);
+}
+
 // Duration in minutes -> "H:MM" (e.g. 20 -> "0:20", 65 -> "1:05")
 export function formatDuration(min: number): string {
   const h = Math.floor(min / 60);
